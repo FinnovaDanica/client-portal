@@ -1,0 +1,1011 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Finnova Client Portal</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{font-family:Arial,Helvetica,sans-serif;font-size:14px;color:#23262b;background:#f4f3f0}
+button,input,select,textarea{font-family:Arial,Helvetica,sans-serif;font-size:14px}
+a{color:#1f3a5f}
+.muted{color:#6b6f76}
+.small{font-size:12px}
+h1{font-size:22px;margin:0 0 4px}
+h2{font-size:17px;margin:0}
+h3{font-size:15px;margin:0 0 10px}
+
+/* layout */
+#app{height:100%;display:grid;grid-template-rows:54px 1fr}
+.topbar{display:flex;align-items:center;gap:14px;padding:0 18px;background:#fff;border-bottom:1px solid #e2e0db}
+.brand{display:flex;align-items:center;gap:10px;font-weight:bold;font-size:16px;color:#1f3a5f;white-space:nowrap}
+.logo{width:28px;height:28px;border-radius:6px;background:#1f3a5f;color:#fff;display:grid;place-items:center;font-size:15px}
+.brand small{display:block;font-weight:normal;font-size:11px;color:#6b6f76}
+.spacer{flex:1}
+.pill{display:inline-block;padding:3px 9px;border-radius:20px;font-size:11px;background:#efeee9;color:#55595f;border:1px solid #e2e0db;white-space:nowrap}
+.pill.live{background:#e6f3f1;color:#226b66;border-color:#bfe0db}
+.pill.warn{background:#fff6dc;color:#7a5b00;border-color:#f0dc9c}
+.pill.draft{background:#f1f1f1;color:#666}
+.pill.new{background:#1f3a5f;color:#fff;border-color:#1f3a5f}
+.userbox{display:flex;align-items:center;gap:10px;font-size:13px;white-space:nowrap}
+.avatar{width:30px;height:30px;border-radius:50%;background:#2c7a7b;color:#fff;display:grid;place-items:center;font-size:12px;font-weight:bold}
+.body{display:grid;grid-template-columns:230px 1fr auto;min-height:0}
+.leftnav{background:#fff;border-right:1px solid #e2e0db;padding:14px 10px;overflow:auto}
+.nav-sec{font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:#8a8d92;margin:14px 10px 6px}
+.nav-sec:first-child{margin-top:2px}
+.tab{display:flex;align-items:center;justify-content:space-between;width:100%;text-align:left;border:0;background:none;padding:9px 12px;border-radius:7px;color:#33373d;cursor:pointer;margin-bottom:2px}
+.tab:hover{background:#f4f3f0}
+.tab.on{background:#1f3a5f;color:#fff}
+.tab .cnt{font-size:11px;background:#efeee9;color:#55595f;border-radius:10px;padding:1px 7px}
+.tab.on .cnt{background:rgba(255,255,255,.2);color:#fff}
+.nav-meta{padding:4px 12px;font-size:12px;color:#55595f;line-height:1.6}
+.nav-meta b{color:#23262b}
+main{overflow:auto;min-width:0}
+main.pad{padding:22px 26px 40px}
+.page-head{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;margin-bottom:18px;flex-wrap:wrap}
+
+/* notes panel */
+.notes{width:330px;background:#fff;border-left:1px solid #e2e0db;display:flex;flex-direction:column;min-height:0;overflow:auto}
+.notes.collapsed{width:38px;overflow:hidden}
+.np-expand{writing-mode:vertical-rl;border:0;background:#fff;height:100%;width:38px;cursor:pointer;color:#1f3a5f;font-weight:bold;letter-spacing:.08em;padding:16px 0}
+.np-expand:hover{background:#f4f3f0}
+.np-head{display:flex;justify-content:space-between;align-items:flex-start;padding:14px 14px 10px;border-bottom:1px solid #eeece7}
+.np-title{font-weight:bold;font-size:15px}
+.np-ctx{font-size:12px;color:#6b6f76;margin-top:2px;max-width:220px}
+.np-body{padding:12px 14px}
+.notes textarea{width:100%;min-height:150px;resize:vertical;border:1px solid #dcdad4;border-radius:7px;padding:10px;line-height:1.45;background:#fcfcfb}
+.notes textarea:focus{outline:2px solid #bcd3e6;border-color:#9db8cf}
+.np-status{font-size:11px;color:#6b6f76;margin-top:5px;min-height:14px}
+.np-status.saving{color:#a07600}
+.np-sec{display:flex;justify-content:space-between;align-items:center;font-weight:bold;font-size:13px;margin:18px 0 8px;gap:8px}
+.np-sec label{font-weight:normal;font-size:11px;color:#6b6f76;display:flex;align-items:center;gap:4px}
+.seg{display:flex;border:1px solid #dcdad4;border-radius:7px;overflow:hidden;margin-bottom:10px}
+.seg button{flex:1;border:0;background:#fff;padding:7px 6px;cursor:pointer;font-size:12px;color:#55595f}
+.seg button.on{background:#1f3a5f;color:#fff}
+.readnote{white-space:pre-wrap;background:#fcfcfb;border:1px solid #eeece7;border-radius:7px;padding:10px;line-height:1.45;min-height:60px}
+.ann-item{border:1px solid #eeece7;border-radius:8px;padding:9px 10px;margin-bottom:8px;background:#fff}
+.ann-item.res{opacity:.55}
+.ann-item.flash{border-color:#e0a800;box-shadow:0 0 0 3px #fff1c2}
+.ann-top{display:flex;gap:8px;align-items:flex-start}
+.ann-num{flex:none;min-width:20px;height:20px;border-radius:10px;background:#e0a800;color:#23262b;font-size:11px;font-weight:bold;display:grid;place-items:center;padding:0 5px}
+.ann-label{font-size:11px;color:#6b6f76;line-height:1.35;word-break:break-word}
+.ann-text{margin:6px 0 4px;line-height:1.4;white-space:pre-wrap}
+.ann-meta{font-size:11px;color:#8a8d92}
+.ann-reply{border-left:3px solid #eeece7;padding:4px 0 4px 8px;margin-top:6px;font-size:13px}
+.ann-acts{display:flex;gap:10px;margin-top:6px;flex-wrap:wrap}
+.lnk{border:0;background:none;padding:0;color:#1f3a5f;cursor:pointer;font-size:12px;text-decoration:underline}
+.lnk.red{color:#a33}
+
+/* buttons and forms */
+.btn{border:1px solid #d3d1cb;background:#fff;color:#23262b;padding:7px 13px;border-radius:7px;cursor:pointer;white-space:nowrap}
+.btn:hover{background:#f4f3f0}
+.btn.primary{background:#1f3a5f;border-color:#1f3a5f;color:#fff}
+.btn.primary:hover{background:#18304f}
+.btn.on{background:#e0a800;border-color:#c99700;color:#23262b}
+.btn.danger{color:#a33;border-color:#e2c4c4}
+.btn.sm{padding:4px 9px;font-size:12px}
+.icon-btn{border:1px solid #e2e0db;background:#fff;border-radius:6px;padding:4px 8px;font-size:11px;cursor:pointer;color:#55595f}
+.card{background:#fff;border:1px solid #e2e0db;border-radius:10px;padding:18px}
+.form label{display:flex;flex-direction:column;gap:5px;font-size:12px;color:#55595f;font-weight:bold}
+.form input,.form select,.form textarea{border:1px solid #d3d1cb;border-radius:7px;padding:9px 10px;background:#fff;color:#23262b;font-weight:normal}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.span2{grid-column:span 2}
+.chk{flex-direction:row!important;align-items:center;gap:8px!important;font-weight:normal!important;margin-top:14px}
+.form-actions{display:flex;gap:10px;justify-content:flex-end;margin-top:16px}
+.drop{margin-top:16px;border:2px dashed #cfcdc6;border-radius:10px;padding:26px;text-align:center;background:#fafaf8;line-height:1.7}
+.drop.over{border-color:#2c7a7b;background:#eef7f6}
+.file-chip{display:inline-flex;gap:8px;align-items:center;margin-top:8px;background:#fff;border:1px solid #e2e0db;border-radius:7px;padding:6px 10px}
+.filters{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+.filters select,.filters input{border:1px solid #d3d1cb;border-radius:7px;padding:7px 9px;background:#fff}
+.err{color:#a33;font-size:13px;min-height:16px;margin-top:8px}
+
+/* tables: frozen header row and first column */
+.tbl-wrap{overflow:auto;border:1px solid #e2e0db;border-radius:10px;background:#fff}
+.tbl{border-collapse:separate;border-spacing:0;width:100%}
+.tbl th,.tbl td{padding:9px 12px;border-bottom:1px solid #eeece7;text-align:left;white-space:nowrap;vertical-align:middle}
+.tbl thead th{position:sticky;top:0;background:#f7f6f3;z-index:2;font-size:12px;color:#55595f;border-bottom:1px solid #e2e0db}
+.tbl th:first-child,.tbl td:first-child{position:sticky;left:0;background:#fff;z-index:1;border-right:1px solid #eeece7}
+.tbl thead th:first-child{z-index:3;background:#f7f6f3}
+.tbl tr[data-go]{cursor:pointer}
+.tbl tr[data-go]:hover td{background:#f8f7f4}
+.tbl td.n,.tbl th.n{text-align:right}
+.tbl td.wrap{white-space:normal;min-width:220px}
+.tbl .empty{text-align:center;color:#8a8d92;padding:26px}
+.typ{display:inline-block;font-size:10px;font-weight:bold;padding:2px 6px;border-radius:4px;letter-spacing:.04em}
+.typ.html{background:#e6eef7;color:#1f3a5f}
+.typ.pdf{background:#f8e7e5;color:#9a2f22}
+.typ.xlsx{background:#e5f2e8;color:#1e6b34}
+
+/* KPI tiles */
+.kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin-bottom:20px}
+.kpi{background:#fff;border:1px solid #e2e0db;border-radius:10px;padding:14px 16px}
+.kpi .l{font-size:12px;color:#6b6f76}
+.kpi .v{font-size:26px;font-weight:bold;margin-top:6px;color:#1f3a5f}
+.kpi .s{font-size:12px;color:#6b6f76;margin-top:2px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+
+/* report viewer */
+.rv{display:flex;flex-direction:column;height:100%}
+.rv-bar{display:flex;align-items:center;gap:14px;padding:12px 18px;background:#fff;border-bottom:1px solid #e2e0db;flex-wrap:wrap}
+.rv-title{flex:1;min-width:220px}
+.rv-actions{display:flex;gap:8px;flex-wrap:wrap}
+.rv-hint{background:#fff6dc;border-bottom:1px solid #f0dc9c;padding:8px 18px;font-size:13px;color:#5c4500}
+.rv-body{flex:1;min-height:0;position:relative;overflow:auto;background:#e9e8e4}
+.rv-frame{width:100%;height:100%;border:0;background:#fff;display:block}
+.loading{padding:40px;text-align:center;color:#6b6f76}
+.pdf-pages{padding:20px;display:flex;flex-direction:column;align-items:center;gap:18px}
+.pdf-page{position:relative;background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.15);max-width:100%}
+.pdf-page canvas{display:block;width:100%;height:auto}
+.annotating .pdf-page{cursor:crosshair}
+.pdf-pin{position:absolute;transform:translate(-50%,-50%);min-width:22px;height:22px;border-radius:11px;background:#e0a800;border:2px solid #fff;box-shadow:0 1px 3px rgba(0,0,0,.35);font-size:11px;font-weight:bold;display:grid;place-items:center;cursor:pointer;padding:0 5px}
+.pdf-pin.res{background:#c9c6bd}
+.pdf-pin.flash,.xl td.flash{box-shadow:0 0 0 4px #ffd34d}
+.xl-wrap{display:flex;flex-direction:column;height:100%}
+.xl-tabs{display:flex;gap:4px;padding:8px 12px 0;background:#e9e8e4;flex-wrap:wrap}
+.xl-tabs button{border:1px solid #d3d1cb;border-bottom:0;background:#f4f3f0;padding:6px 12px;border-radius:7px 7px 0 0;cursor:pointer;font-size:12px}
+.xl-tabs button.on{background:#fff;font-weight:bold}
+.xl-grid{flex:1;overflow:auto;background:#fff;margin:0 12px 12px;border:1px solid #d3d1cb}
+.xl{border-collapse:separate;border-spacing:0;font-size:12px}
+.xl th,.xl td{border-right:1px solid #e4e2dc;border-bottom:1px solid #e4e2dc;padding:4px 8px;white-space:nowrap;height:24px}
+.xl thead th{position:sticky;top:0;background:#f1f0ec;z-index:3;font-weight:normal;color:#666;text-align:center}
+.xl tbody th{position:sticky;left:0;background:#f1f0ec;z-index:2;font-weight:normal;color:#666;min-width:44px;width:44px;text-align:center}
+.xl thead th.corner{left:0;z-index:5}
+.xl tbody tr:first-child td{position:sticky;top:25px;background:#f7f6f3;font-weight:bold;z-index:2}
+.xl tbody td.c0{position:sticky;left:44px;background:#fbfaf8;z-index:1}
+.xl tbody tr:first-child td.c0{z-index:4;background:#f7f6f3}
+.xl td.num{text-align:right}
+.xl td.ann{background:#fff4c7!important;outline:2px solid #e0a800;outline-offset:-2px;position:relative}
+.xl td .xb{position:absolute;top:1px;right:1px;background:#e0a800;font-size:9px;font-weight:bold;border-radius:6px;padding:0 4px;line-height:12px}
+.annotating .xl td{cursor:copy}
+.annotating .xl td:hover{outline:2px dashed #2c7a7b;outline-offset:-2px}
+.xl-note{padding:6px 12px;font-size:12px;color:#6b6f76;background:#e9e8e4}
+
+/* popover, modal, toast */
+.ann-pop{position:fixed;z-index:60;width:300px;background:#fff;border:1px solid #d3d1cb;border-radius:10px;box-shadow:0 8px 28px rgba(0,0,0,.18);padding:12px}
+.ann-pop textarea{width:100%;min-height:80px;border:1px solid #d3d1cb;border-radius:7px;padding:8px;resize:vertical}
+.ann-pop .lbl{font-size:11px;color:#6b6f76;margin-bottom:6px;word-break:break-word}
+.ann-pop .acts{display:flex;justify-content:flex-end;gap:8px;margin-top:8px}
+.modal-bg{position:fixed;inset:0;background:rgba(30,32,36,.38);z-index:70;display:grid;place-items:center;padding:20px}
+.modal{background:#fff;border-radius:12px;width:520px;max-width:100%;padding:22px;box-shadow:0 12px 40px rgba(0,0,0,.25)}
+.modal h2{margin-bottom:8px}
+.modal .acts{display:flex;justify-content:flex-end;gap:8px;margin-top:18px}
+.copyrow{display:flex;gap:8px;margin-top:12px}
+.copyrow input{flex:1;border:1px solid #d3d1cb;border-radius:7px;padding:8px;font-size:12px;background:#fafaf8}
+.toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%);background:#23262b;color:#fff;padding:10px 16px;border-radius:8px;z-index:90;font-size:13px;box-shadow:0 6px 20px rgba(0,0,0,.25)}
+
+/* login */
+.login{min-height:100%;display:grid;place-items:center;padding:30px}
+.login .card{width:420px;max-width:100%;padding:28px}
+.login .brand{margin-bottom:22px;font-size:18px}
+.demo{margin-top:22px;border-top:1px solid #eeece7;padding-top:16px}
+.demo button{display:block;width:100%;text-align:left;margin-top:8px}
+.demo .muted{font-size:12px}
+.empty-state{padding:60px 20px;text-align:center;color:#6b6f76}
+
+@media (max-width:1100px){
+  .body{grid-template-columns:190px 1fr auto}
+  .notes{position:fixed;right:0;top:54px;bottom:0;z-index:40;box-shadow:-6px 0 20px rgba(0,0,0,.08)}
+  .notes.collapsed{box-shadow:none;border-left:1px solid #e2e0db}
+  main{margin-right:38px}
+  .kpis{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .two{grid-template-columns:1fr}
+}
+@media (max-width:720px){
+  .body{grid-template-columns:1fr}
+  .leftnav{display:flex;gap:4px;overflow-x:auto;padding:8px;border-right:0;border-bottom:1px solid #e2e0db}
+  .leftnav .nav-sec,.leftnav .nav-meta{display:none}
+  .tab{width:auto;white-space:nowrap}
+  .grid2{grid-template-columns:1fr}
+  .span2{grid-column:span 1}
+  .topbar .pill{display:none}
+}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script>
+/* Finnova Client Portal (live). Data: Supabase. */
+'use strict';
+// ---------- utilities
+const $=(s,r)=>(r||document).querySelector(s);
+const $$=(s,r)=>Array.from((r||document).querySelectorAll(s));
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const uid=p=>p+Math.random().toString(36).slice(2,9)+Date.now().toString(36).slice(-4);
+const mkToken=()=>Array.from(crypto.getRandomValues(new Uint8Array(10))).map(b=>b.toString(16).padStart(2,'0')).join('');
+const fmtDate=ts=>ts?new Date(ts).toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'}):'';
+const fmtDT=ts=>ts?new Date(ts).toLocaleString('en-US',{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}):'';
+const fmtTime=ts=>new Date(ts).toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'});
+const fmtPeriod=p=>{if(!p)return'';const a=p.split('-');return new Date(+a[0],+a[1]-1,1).toLocaleDateString('en-US',{month:'short',year:'numeric'});};
+const fmtSize=b=>b>1048576?(b/1048576).toFixed(1)+' MB':Math.max(1,Math.round(b/1024))+' KB';
+const money=n=>(n<0?'(':'')+'$'+Math.abs(Math.round(n)).toLocaleString('en-US')+(n<0?')':'');
+const initials=n=>String(n||'?').split(/\s+/).filter(Boolean).slice(0,2).map(w=>w[0].toUpperCase()).join('');
+const typeBadge=t=>`<span class="typ ${t}">${t==='xlsx'?'EXCEL':t.toUpperCase()}</span>`;
+const CATEGORIES=['Monthly Financials','Financial Statements','Dashboards','Job Costing','Cash Flow','Tax and Compliance','Other'];
+function typeFromName(name){const e=(name.split('.').pop()||'').toLowerCase();if(e==='html'||e==='htm')return'html';if(e==='pdf')return'pdf';if(['xlsx','xls','xlsm','csv'].includes(e))return'xlsx';return null;}
+function lsGet(k){try{return localStorage.getItem(k);}catch(e){return null;}}
+function lsSet(k,v){try{if(v==null)localStorage.removeItem(k);else localStorage.setItem(k,v);}catch(e){}}
+
+function toast(msg){const t=document.createElement('div');t.className='toast';t.textContent=msg;document.body.appendChild(t);setTimeout(()=>t.remove(),3200);}
+function modal(html){
+  closeModal();
+  const bg=document.createElement('div');bg.className='modal-bg';bg.id='modalBg';
+  bg.innerHTML=`<div class="modal" role="dialog">${html}</div>`;
+  bg.addEventListener('mousedown',e=>{if(e.target===bg)closeModal();});
+  document.body.appendChild(bg);
+  return bg.firstElementChild;
+}
+function closeModal(){const m=$('#modalBg');if(m)m.remove();}
+function confirmBox(title,text,okLabel,onOk){
+  const m=modal(`<h2>${esc(title)}</h2><p class="muted">${esc(text)}</p><div class="acts"><button class="btn" data-x>Cancel</button><button class="btn primary" data-ok>${esc(okLabel)}</button></div>`);
+  $('[data-x]',m).onclick=closeModal;$('[data-ok]',m).onclick=()=>{closeModal();onOk();};
+}
+async function copyText(text,inputEl){
+  try{await navigator.clipboard.writeText(text);toast('Link copied');}
+  catch(e){if(inputEl){inputEl.focus();inputEl.select();}toast('Press Ctrl+C (Cmd+C) to copy the selected link');}
+}
+
+// ---------- external libraries (loaded only when needed)
+const LIB={
+  xlsx:['https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js'],
+  pdf:['https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js','https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js']
+};
+const libP={};
+function loadScript(src){return new Promise((res,rej)=>{const s=document.createElement('script');s.src=src;s.onload=res;s.onerror=()=>rej(new Error('Could not load '+src));document.head.appendChild(s);});}
+function ensureLib(k){if(!libP[k])libP[k]=LIB[k].reduce((p,src)=>p.then(()=>loadScript(src)),Promise.resolve()).catch(e=>{delete libP[k];throw e;});return libP[k];}
+
+
+// ---------- Supabase connection
+const SUPABASE_URL='https://nvnkfpnwudvdczedhono.supabase.co',SUPABASE_KEY='sb_publishable_3yM1JWk_GDQeBKeKAhRG_g_gdrD4xoy';
+const SITE_URL=location.origin+location.pathname;
+const sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
+
+let S=null;
+function freshState(){return{me:null,authUser:null,clients:[],users:[],reports:[],notes:{},wsNotes:{},annotations:[],activity:[],shares:[],viewed:{}};}
+const T=v=>v?(typeof v==='number'?v:Date.parse(v)):null;
+const mapClient=c=>({id:c.id,name:c.name,industry:c.industry,createdAt:T(c.created_at)});
+const mapProfile=p=>({id:p.id,name:p.name||p.email,email:p.email,role:p.role,clientId:p.client_id,status:p.status,lastLogin:T(p.last_login),createdAt:T(p.created_at)});
+const mapInvite=i=>({id:'inv-'+i.id,inviteId:i.id,name:i.name||i.email,email:i.email,role:i.role||'client',clientId:i.client_id,status:'invited',inviteToken:i.token,createdAt:T(i.created_at)});
+const mapReport=r=>({id:r.id,clientId:r.client_id,title:r.title,category:r.category,period:r.period,type:r.type,fileName:r.file_name,filePath:r.file_path,size:r.size,status:r.status,version:r.version||1,versions:r.versions||[],views:r.views||0,uploadedAt:T(r.uploaded_at),replacedAt:T(r.replaced_at),uploadedBy:r.uploaded_by});
+const mapAnn=a=>({id:a.id,reportId:a.report_id,anchor:a.anchor||{},label:a.label,text:a.text,authorId:a.author_id,authorName:a.author_name,createdAt:T(a.created_at),resolved:!!a.resolved,replies:(a.replies||[]).map(x=>({authorName:x.authorName,text:x.text,createdAt:T(x.createdAt)}))});
+const mapAct=a=>({id:a.id,ts:T(a.ts)||Date.now(),userId:a.user_id,userName:a.user_name,clientId:a.client_id,action:a.action,reportId:a.report_id,detail:a.detail});
+const mapShare=s=>({token:s.token,reportId:s.report_id,createdBy:s.created_by,createdAt:T(s.created_at),includeNotes:!!s.include_notes,active:!!s.active});
+function putNote(n){(S.notes[n.report_id]=S.notes[n.report_id]||{})[n.kind]={text:n.text||'',updatedAt:T(n.updated_at),by:n.updated_by||''};}
+function chk(res){if(res&&res.error)throw res.error;return res?res.data:null;}
+function fail(e){console.error(e);toast('Something went wrong: '+((e&&e.message)||e));}
+
+async function loadAll(){
+  const ns=freshState();
+  const {data:{session}}=await sb.auth.getSession();
+  if(!session){S=ns;return;}
+  const uid=session.user.id;ns.authUser=session.user;
+  const prof=chk(await sb.from('profiles').select('*').eq('id',uid).maybeSingle());
+  ns.me=prof?mapProfile(prof):null;
+  if(!ns.me||ns.me.status!=='active'){S=ns;return;}
+  const admin=ns.me.role==='admin';
+  const q=[sb.from('clients').select('*').order('name'),sb.from('reports').select('*'),sb.from('notes').select('*'),sb.from('annotations').select('*'),
+    sb.from('report_views').select('*').eq('user_id',uid),sb.from('ws_notes').select('*').eq('user_id',uid),sb.from('shares').select('*')];
+  if(admin)q.push(sb.from('profiles').select('*'),sb.from('invites').select('*').eq('status','pending'),sb.from('activity').select('*').order('ts',{ascending:false}).limit(500));
+  const res=await Promise.all(q);res.forEach(chk);
+  S=ns;
+  S.clients=res[0].data.map(mapClient);S.reports=res[1].data.map(mapReport);res[2].data.forEach(putNote);
+  S.annotations=res[3].data.map(mapAnn);res[4].data.forEach(v=>{S.viewed[uid+'|'+v.report_id]=T(v.viewed_at);});
+  res[5].data.forEach(w=>{S.wsNotes[w.user_id]={text:w.text||'',updatedAt:T(w.updated_at)};});
+  S.shares=res[6].data.map(mapShare);
+  if(admin){S.users=res[7].data.map(mapProfile).concat(res[8].data.map(mapInvite));S.activity=res[9].data.map(mapAct);}
+  else S.users=[S.me];
+}
+
+const getReport=id=>S.reports.find(r=>r.id===id);
+const getClient=id=>S.clients.find(c=>c.id===id);
+const getUser=id=>S.users.find(u=>u.id===id);
+const annsFor=rid=>S.annotations.filter(a=>a.reportId===rid).sort((a,b)=>a.createdAt-b.createdAt);
+function me(){return S&&S.me&&S.me.status==='active'?S.me:null;}
+function log(action,reportId,detail){
+  const u=me();if(!u)return;const r=reportId?getReport(reportId):null;
+  const row={user_id:u.id,user_name:u.name,client_id:r?r.clientId:u.clientId,action,report_id:reportId||null,detail:detail||''};
+  S.activity.unshift(mapAct(row));
+  sb.from('activity').insert(row).then(x=>{if(x.error)console.warn(x.error);});
+}
+async function fileBlob(r){const {data,error}=await sb.storage.from('reports').download(r.filePath);if(error)throw error;return data;}
+const safeName=n=>n.replace(/[^A-Za-z0-9._-]+/g,'_');
+async function uploadFile(clientId,reportId,version,file){
+  const path=clientId+'/'+reportId+'/v'+version+'_'+safeName(file.name);
+  chk(await sb.storage.from('reports').upload(path,file,{upsert:true,contentType:file.type||undefined}));
+  return path;
+}
+
+// ---------- app state
+let currentReportId=null,currentViewer=null,annotateMode=false,shareCtx=null,shellFor=null;
+let notesCollapsed=lsGet('fn-notes-collapsed')==='1',noteKind='shared',showResolved=false;
+const repFilter={client:'',type:'',cat:'',status:'',q:''},myFilter={cat:'',q:''};
+let actFilter='',uploadPrefill='';
+const app=()=>$('#app');
+
+function go(h){if(location.hash.slice(1)===h)render();else location.hash=h;}
+window.addEventListener('hashchange',render);
+
+
+function render(){
+  closePop();closeModal();stopPoll();
+  let h=decodeURIComponent(location.hash.slice(1));
+  if(/access_token|refresh_token|error_description|type=/.test(h))h='';
+  if(h.startsWith('share-'))return renderShare(h.slice(6));
+  if(h.startsWith('invite-'))return renderInvite(h.slice(7));
+  if(h==='setup')return renderSetup();
+  if(recoveryMode)return renderRecovery();
+  shareCtx=null;
+  if(!S.authUser)return renderLogin();
+  if(!me())return renderNoAccess();
+  renderApp(h);
+}
+const brandHTML='<div class="brand"><div class="logo">F</div><div>Finnova Client Portal<small>Innovative CFO Solutions</small></div></div>';
+function authCard(inner){shellFor=null;currentViewer=null;app().innerHTML=`<div class="login" style="grid-row:span 2"><div class="card">${brandHTML}${inner}</div></div>`;}
+
+// ---------- sign in, invites, password reset, first admin setup
+function renderLogin(err,info){
+  authCard(`<form id="lf" class="form">
+      <label>Email<input name="email" type="email" autocomplete="username" required></label>
+      <label style="margin-top:12px">Password<input name="pw" type="password" autocomplete="current-password" required></label>
+      <div class="err" id="lerr">${esc(err||'')}</div>${info?`<div class="muted small" style="margin-bottom:8px">${esc(info)}</div>`:''}
+      <button class="btn primary" style="width:100%;margin-top:6px" id="lbtn">Sign in</button>
+    </form>
+    <div style="margin-top:14px;text-align:center"><button class="lnk" id="forgot">Forgot your password?</button></div>
+    <div class="muted small" style="margin-top:18px;text-align:center">Access is by invitation from Finnova.</div>`);
+  $('#lf').onsubmit=e=>{e.preventDefault();const f=e.target;doLogin(f.email.value,f.pw.value);};
+  $('#forgot').onclick=()=>renderForgot();
+}
+async function doLogin(email,pw){
+  $('#lbtn').disabled=true;$('#lbtn').textContent='Signing in...';
+  const {error}=await sb.auth.signInWithPassword({email:String(email).trim(),password:pw});
+  if(error)return renderLogin(/confirm/i.test(error.message)?'Please confirm your email first. Check your inbox for the confirmation link.':'Incorrect email or password.');
+  await afterAuth();
+}
+async function afterAuth(){
+  try{await loadAll();}catch(e){fail(e);}
+  if(me()){sb.rpc('touch_login').then(()=>{});go(location.hash.length>1&&!location.hash.includes('token')?location.hash.slice(1):(me().role==='admin'?'overview':'my-reports'));}
+  else render();
+}
+async function signOut(){await sb.auth.signOut();S=freshState();history.replaceState(null,'',SITE_URL);render();}
+function renderNoAccess(){
+  authCard(`<h2>No portal access yet</h2><p class="muted">You are signed in as ${esc(S.authUser.email)}, but this account is not linked to a client. Please use the invite link Finnova sent you, or contact Finnova.</p><button class="btn" onclick="signOut()">Sign out</button>`);
+}
+function renderForgot(){
+  authCard(`<h2>Reset your password</h2><p class="muted">Enter your email and we will send you a reset link.</p><form id="ff" class="form"><label>Email<input name="email" type="email" required></label><div class="err" id="ferr"></div>
+    <button class="btn primary" style="width:100%">Send reset link</button></form><div style="margin-top:14px;text-align:center"><button class="lnk" id="back">Back to sign in</button></div>`);
+  $('#back').onclick=()=>renderLogin();
+  $('#ff').onsubmit=async e=>{e.preventDefault();const {error}=await sb.auth.resetPasswordForEmail(e.target.email.value.trim(),{redirectTo:SITE_URL});
+    if(error){$('#ferr').textContent=error.message;return;}renderLogin('','If that email has an account, a reset link is on its way.');};
+}
+let recoveryMode=false;
+function renderRecovery(){
+  authCard(`<h2>Choose a new password</h2><form id="rf" class="form"><label>New password<input name="p1" type="password" minlength="8" required></label><label style="margin-top:12px">Confirm password<input name="p2" type="password" minlength="8" required></label>
+    <div class="err" id="rerr"></div><button class="btn primary" style="width:100%">Save password</button></form>`);
+  $('#rf').onsubmit=async e=>{e.preventDefault();const f=e.target;if(f.p1.value!==f.p2.value){$('#rerr').textContent='Passwords do not match.';return;}
+    const {error}=await sb.auth.updateUser({password:f.p1.value});if(error){$('#rerr').textContent=error.message;return;}
+    recoveryMode=false;toast('Password updated');history.replaceState(null,'',SITE_URL);await afterAuth();};
+}
+async function renderInvite(tok){
+  authCard('<div class="loading">Checking your invite...</div>');
+  const {data,error}=await sb.rpc('get_invite',{tok});
+  if(error||!data){authCard(`<h2>Invite not found</h2><p class="muted">This invite link was already used or has been revoked. If you already set your password, just sign in.</p><button class="btn primary" id="gs">Go to sign in</button>`);$('#gs').onclick=()=>{history.replaceState(null,'',SITE_URL);render();};return;}
+  authCard(`<h2>Welcome${data.name?', '+esc(data.name):''}</h2><p class="muted">${data.role==='admin'?'You have been invited to the Finnova team workspace.':'Finnova invited you to view financial reports for <b>'+esc(data.client||'')+'</b>.'} Create a password to activate your account.</p>
+    <form id="inf" class="form"><label>Email<input value="${esc(data.email)}" disabled></label>
+    <label style="margin-top:12px">Create password (8+ characters)<input name="p1" type="password" minlength="8" required autocomplete="new-password"></label>
+    <label style="margin-top:12px">Confirm password<input name="p2" type="password" minlength="8" required autocomplete="new-password"></label>
+    <div class="err" id="ierr"></div><button class="btn primary" style="width:100%" id="ibtn">Activate account</button></form>`);
+  $('#inf').onsubmit=async e=>{e.preventDefault();const f=e.target;
+    if(f.p1.value!==f.p2.value){$('#ierr').textContent='Passwords do not match.';return;}
+    $('#ibtn').disabled=true;
+    const {data:res,error:err}=await sb.auth.signUp({email:data.email,password:f.p1.value,options:{data:{name:data.name||''},emailRedirectTo:SITE_URL}});
+    if(err){$('#ierr').textContent=err.message;$('#ibtn').disabled=false;return;}
+    history.replaceState(null,'',SITE_URL);
+    if(res.session){await afterAuth();return;}
+    authCard(`<h2>Check your email</h2><p class="muted">We sent a confirmation link to <b>${esc(data.email)}</b>. Click it to finish activating your account, then sign in.</p><button class="btn primary" onclick="render()">Go to sign in</button>`);};
+}
+function renderSetup(){
+  authCard(`<h2>Create the Finnova admin account</h2><p class="muted">Use this once. The first account created becomes the portal admin. Later sign-ups only get access through an invite.</p>
+    <form id="sf" class="form"><label>Your name<input name="name" required></label><label style="margin-top:12px">Email<input name="email" type="email" required></label>
+    <label style="margin-top:12px">Password (8+ characters)<input name="p1" type="password" minlength="8" required autocomplete="new-password"></label>
+    <div class="err" id="serr"></div><button class="btn primary" style="width:100%">Create admin account</button></form>`);
+  $('#sf').onsubmit=async e=>{e.preventDefault();const f=e.target;
+    const {data:res,error}=await sb.auth.signUp({email:f.email.value.trim(),password:f.p1.value,options:{data:{name:f.name.value.trim()},emailRedirectTo:SITE_URL}});
+    if(error){$('#serr').textContent=error.message;return;}history.replaceState(null,'',SITE_URL);
+    if(res.session){await afterAuth();return;}
+    authCard(`<h2>Check your email</h2><p class="muted">Click the confirmation link sent to <b>${esc(f.email.value)}</b>, then sign in.</p><button class="btn primary" onclick="render()">Go to sign in</button>`);};
+}
+
+// ---------- shell and navigation
+function buildShell(){
+  const u=me();shellFor=u.id;
+  const c=u.clientId?getClient(u.clientId):null;
+  app().innerHTML=`<header class="topbar">
+    <div class="brand"><div class="logo">F</div><div>Finnova Client Portal<small>${u.role==='admin'?'Admin workspace':esc(c?c.name:'')}</small></div></div>
+    <div class="spacer"></div>
+    <button class="btn sm" id="refreshBtn" title="Load the latest reports, notes and comments">Refresh</button>
+    <div class="userbox"><div class="avatar">${initials(u.name)}</div><div>${esc(u.name)}<div class="muted small">${u.role==='admin'?'Finnova admin':'Client user'}</div></div>
+    <button class="btn sm" onclick="signOut()">Sign out</button></div></header>
+    <div class="body"><nav class="leftnav" id="leftnav"></nav><main id="main"></main><aside class="notes" id="notes"></aside></div>`;
+  $('#main').addEventListener('click',onMainClick);
+  $('#refreshBtn').onclick=async()=>{try{await loadAll();render();toast('Up to date');}catch(e){fail(e);}};
+}
+function navTabs(){
+  const u=me();
+  if(u.role==='admin'){
+    const openAnn=S.annotations.filter(a=>!a.resolved).length;
+    return [['sec','Workspace'],['overview','Overview'],['clients','Clients',S.clients.length],['reports','Reports library',S.reports.length],['upload','Upload report'],['sec','Access'],['users','Users and invites',S.users.filter(x=>x.role==='client').length],['activity','Activity log'],['comments','All comments',openAnn||'']];
+  }
+  const mine=clientReports(u);const fresh=mine.filter(r=>!S.viewed[u.id+'|'+r.id]).length;
+  const cats=Array.from(new Set(mine.map(r=>r.category)));
+  return [['sec','Reports'],['my-reports','All reports',fresh?fresh+' new':mine.length]].concat(cats.map(c=>['my-reports|'+c,c,mine.filter(r=>r.category===c).length])).concat([['sec','Collaboration'],['comments','Comments',S.annotations.filter(a=>!a.resolved&&mine.some(r=>r.id===a.reportId)).length||''],['sec','Account'],['account','My account']]);
+}
+function renderNav(active){
+  const nav=$('#leftnav');
+  nav.innerHTML=navTabs().map(t=>t[0]==='sec'?`<div class="nav-sec">${t[1]}</div>`:`<button class="tab ${t[0]===active?'on':''}" data-tab="${esc(t[0])}"><span>${esc(t[1])}</span>${t[2]!==undefined&&t[2]!==''?`<span class="cnt">${t[2]}</span>`:''}</button>`).join('');
+  $$('.tab',nav).forEach(b=>b.onclick=()=>{const k=b.dataset.tab;if(k.startsWith('my-reports|')){myFilter.cat=k.split('|')[1];go('my-reports');}else{if(k==='my-reports')myFilter.cat='';go(k);}});
+}
+function clientReports(u){return S.reports.filter(r=>r.clientId===u.clientId&&r.status==='published').sort((a,b)=>b.uploadedAt-a.uploadedAt);}
+
+function renderApp(h){
+  const u=me();if(shellFor!==u.id||!$('#main'))buildShell();
+  const isAdmin=u.role==='admin',def=isAdmin?'overview':'my-reports';
+  if(!h)h=def;
+  currentReportId=null;currentViewer=null;annotateMode=false;
+  const main=$('#main');main.className='pad';main.scrollTop=0;
+  let tab=h;
+  if(h.startsWith('report-')){currentReportId=h.slice(7);tab=isAdmin?'reports':(myFilter.cat?'my-reports|'+myFilter.cat:'my-reports');}
+  else if(h==='my-reports'&&myFilter.cat)tab='my-reports|'+myFilter.cat;
+  renderNav(tab);
+  const V=isAdmin?{overview:vOverview,clients:vClients,reports:vReports,upload:vUpload,users:vUsers,activity:vActivity,comments:vComments}:{'my-reports':vMyReports,comments:vComments,account:vAccount};
+  if(currentReportId){main.className='';vReport(main,currentReportId);}
+  else (V[h]||V[def])(main);
+  renderNotes();
+}
+// delegated actions in main
+const ACT={};
+function onMainClick(e){
+  const a=e.target.closest('[data-act]');
+  if(a){e.stopPropagation();const f=ACT[a.dataset.act];if(f)f(a.dataset.id,a);return;}
+  const g=e.target.closest('[data-go]');if(g)go(g.dataset.go);
+}
+function table(cols,rows,opts){
+  opts=opts||{};
+  return `<div class="tbl-wrap" style="max-height:${opts.h||'calc(100vh - 250px)'}"><table class="tbl"><thead><tr>${cols.map(c=>`<th class="${c.c||''}">${c.h}</th>`).join('')}</tr></thead><tbody>${rows.length?rows.map(r=>`<tr ${r.attr||''}>${r.cells.map((v,i)=>`<td class="${cols[i].c||''}">${v}</td>`).join('')}</tr>`).join(''):`<tr><td colspan="${cols.length}" class="empty">${opts.empty||'Nothing here yet'}</td></tr>`}</tbody></table></div>`;
+}
+const openCount=rid=>S.annotations.filter(a=>a.reportId===rid&&!a.resolved).length;
+const statusPill=r=>r.status==='published'?'<span class="pill live">Published</span>':'<span class="pill draft">Draft</span>';
+
+// ---------- admin views
+function vOverview(main){
+  const pub=S.reports.filter(r=>r.status==='published');
+  const monthStart=new Date();monthStart.setDate(1);monthStart.setHours(0,0,0,0);
+  const views=S.activity.filter(a=>a.action==='viewed'&&a.ts>=monthStart.getTime()).length;
+  const act=S.users.filter(u=>u.role==='client'&&u.status==='active').length,inv=S.users.filter(u=>u.status==='invited').length;
+  const recent=S.reports.slice().sort((a,b)=>b.uploadedAt-a.uploadedAt).slice(0,8);
+  const evs=S.activity.filter(a=>{const u=getUser(a.userId);return !u||u.role==='client';}).slice(0,8);
+  main.innerHTML=`<div class="page-head"><div><h1>Good day, ${esc(me().name)}</h1><div class="muted">Here is what is happening across your client portal.</div></div><button class="btn primary" data-act="nav" data-id="upload">Upload report</button></div>
+  <div class="kpis">
+    <div class="kpi"><div class="l">Active clients</div><div class="v">${S.clients.length}</div><div class="s">${S.clients.filter(c=>S.reports.some(r=>r.clientId===c.id)).length} with reports</div></div>
+    <div class="kpi"><div class="l">Published reports</div><div class="v">${pub.length}</div><div class="s">${S.reports.length-pub.length} drafts</div></div>
+    <div class="kpi"><div class="l">Client users</div><div class="v">${act}</div><div class="s">${inv} invite${inv===1?'':'s'} pending</div></div>
+    <div class="kpi"><div class="l">Report views this month</div><div class="v">${views}</div><div class="s">${S.annotations.filter(a=>!a.resolved).length} open comments</div></div>
+  </div>
+  <div class="two"><div><h3>Recent uploads</h3>${table([{h:'Report'},{h:'Client'},{h:'Type'},{h:'Status'},{h:'Views',c:'n'}],recent.map(r=>({attr:`data-go="report-${r.id}"`,cells:[esc(r.title),esc((getClient(r.clientId)||{}).name),typeBadge(r.type),statusPill(r),r.views||0]})),{h:'380px',empty:'No reports uploaded yet'})}</div>
+  <div><h3>Latest client activity</h3>${table([{h:'When'},{h:'User'},{h:'Action'},{h:'Report'}],evs.map(a=>{const r=a.reportId&&getReport(a.reportId);return{attr:r?`data-go="report-${r.id}"`:'',cells:[fmtDT(a.ts),esc(a.userName),esc(a.action),r?esc(r.title):esc(a.detail)]};}),{h:'380px',empty:'No client activity yet'})}</div></div>`;
+}
+ACT.nav=id=>go(id);
+
+function vClients(main){
+  const rows=S.clients.map(c=>{const rs=S.reports.filter(r=>r.clientId===c.id);const us=S.users.filter(u=>u.clientId===c.id);const last=rs.reduce((m,r)=>Math.max(m,r.uploadedAt),0);
+    return{cells:[`<b>${esc(c.name)}</b>`,esc(c.industry||''),`${us.filter(u=>u.status==='active').length} active${us.some(u=>u.status==='invited')?', '+us.filter(u=>u.status==='invited').length+' invited':''}`,rs.length,last?fmtDate(last):'None yet',
+      `<button class="btn sm" data-act="client-reports" data-id="${c.id}">Reports</button> <button class="btn sm" data-act="client-upload" data-id="${c.id}">Upload</button> <button class="btn sm" data-act="client-invite" data-id="${c.id}">Invite user</button>`]};});
+  main.innerHTML=`<div class="page-head"><div><h1>Clients</h1><div class="muted">Each client only ever sees its own reports.</div></div><button class="btn primary" data-act="add-client">Add client</button></div>
+  ${table([{h:'Client'},{h:'Industry'},{h:'Users'},{h:'Reports',c:'n'},{h:'Last upload'},{h:'Actions'}],rows,{empty:'No clients yet. Add your first client.'})}`;
+}
+ACT['client-reports']=id=>{Object.assign(repFilter,{client:id,type:'',cat:'',status:'',q:''});go('reports');};
+ACT['client-upload']=id=>{uploadPrefill=id;go('upload');};
+ACT['client-invite']=id=>openInvite(id);
+
+ACT['add-client']=()=>{
+  const m=modal(`<h2>Add client</h2><form class="form" id="acf"><label>Company name<input name="name" required></label><label style="margin-top:12px">Industry<input name="ind" placeholder="e.g. Construction"></label>
+  <label style="margin-top:12px">Primary contact name (optional)<input name="cn"></label><label style="margin-top:12px">Primary contact email (optional, creates an invite)<input name="ce" type="email"></label>
+  <div class="err" id="acerr"></div><div class="acts"><button type="button" class="btn" data-x>Cancel</button><button class="btn primary">Add client</button></div></form>`);
+  $('[data-x]',m).onclick=closeModal;
+  $('#acf').onsubmit=async e=>{e.preventDefault();const f=e.target;const ce=f.ce.value.trim();
+    if(ce&&S.users.some(u=>u.email.toLowerCase()===ce.toLowerCase())){$('#acerr').textContent='A user with that email already exists.';return;}
+    try{const row=chk(await sb.from('clients').insert({name:f.name.value.trim(),industry:f.ind.value.trim()}).select().single());
+      const c=mapClient(row);S.clients.push(c);log('added client',null,c.name);
+      let nu=null;if(ce)nu=await createInvite(f.cn.value.trim()||ce,ce,c.id,'client');
+      closeModal();render();if(nu)showInviteLink(nu);else toast('Client added');}catch(err){$('#acerr').textContent=err.message;}};
+};
+
+async function setStatus(id,status){
+  try{chk(await sb.from('reports').update({status}).eq('id',id));const r=getReport(id);r.status=status;log(status==='published'?'published':'unpublished',id);
+    toast(status==='published'?'Published. The client can now see it.':'Unpublished. Hidden from the client.');render();}catch(e){fail(e);}
+}
+ACT.pub=id=>setStatus(id,'published');
+ACT.unpub=id=>setStatus(id,'draft');
+ACT['del-report']=id=>{const r=getReport(id);confirmBox('Delete report?','"'+r.title+'" will be removed for the client, along with its notes, comments and share links. This cannot be undone.','Delete',async()=>{
+  try{const paths=[r.filePath].concat((r.versions||[]).map(v=>v.filePath)).filter(Boolean);
+    if(paths.length)await sb.storage.from('reports').remove(paths);
+    chk(await sb.from('reports').delete().eq('id',id));
+    S.reports=S.reports.filter(x=>x.id!==id);S.annotations=S.annotations.filter(a=>a.reportId!==id);delete S.notes[id];S.shares=S.shares.filter(s=>s.reportId!==id);
+    log('deleted report',null,r.title);toast('Report deleted');if(currentReportId===id)go('reports');else render();}catch(e){fail(e);}});};
+
+function mailtoLink(to,subject,body,bcc){return 'mailto:'+encodeURIComponent(to||'')+'?'+(bcc?'bcc='+encodeURIComponent(bcc)+'&':'')+'subject='+encodeURIComponent(subject)+'&body='+encodeURIComponent(body);}
+function vUpload(main){
+  const prevMonth=(()=>{const d=new Date();d.setDate(1);d.setMonth(d.getMonth()-1);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0');})();
+  if(!S.clients.length){main.innerHTML=`<div class="empty-state"><h2>Add a client first</h2><p>Reports are always uploaded for a specific client.</p><button class="btn primary" data-act="add-client">Add client</button></div>`;return;}
+  main.innerHTML=`<div class="page-head"><div><h1>Upload report</h1><div class="muted">HTML dashboards, PDF statements, and Excel workbooks. Clients only see reports for their own company.</div></div></div>
+  <form id="upf" class="card form" style="max-width:820px">
+   <div class="grid2">
+    <label>Client<select name="client" required><option value="">Select a client</option>${S.clients.map(c=>`<option value="${c.id}" ${c.id===uploadPrefill?'selected':''}>${esc(c.name)}</option>`).join('')}</select></label>
+    <label>Category<select name="cat">${CATEGORIES.map(c=>`<option>${c}</option>`).join('')}</select></label>
+    <label class="span2">Report title<input name="title" required placeholder="e.g. October 2026 Financial Package"></label>
+    <label>Reporting period<input type="month" name="period" required value="${prevMonth}"></label>
+    <label>Visibility<select name="status"><option value="published">Publish now (client can see it)</option><option value="draft">Save as draft (Finnova only)</option></select></label>
+   </div>
+   <div class="drop" id="drop"><input type="file" id="upfile" accept=".html,.htm,.pdf,.xlsx,.xls,.xlsm,.csv" hidden>
+    <div><b>Drop the report file here</b> or <button type="button" class="btn sm" id="browse">Browse</button></div>
+    <div class="muted small">HTML (.html), PDF (.pdf), or Excel (.xlsx, .xls, .csv), up to 50 MB</div><div id="finfo"></div></div>
+   <label class="chk"><input type="checkbox" name="notify" checked> Open an email draft to let the client's users know</label>
+   <div class="err" id="uperr"></div>
+   <div class="form-actions"><button type="button" class="btn" data-act="nav" data-id="reports">Cancel</button><button class="btn primary" id="upbtn">Upload report</button></div>
+  </form>`;
+  uploadPrefill='';
+  let file=null;const drop=$('#drop'),inp=$('#upfile'),form=$('#upf');
+  const setFile=f=>{if(!f)return;const t=typeFromName(f.name);if(!t){$('#uperr').textContent='That file type is not supported. Use HTML, PDF, or Excel.';return;}
+    if(f.size>50*1048576){$('#uperr').textContent='That file is over 50 MB.';return;}
+    file=f;$('#uperr').textContent='';$('#finfo').innerHTML=`<span class="file-chip">${typeBadge(t)} ${esc(f.name)} <span class="muted">${fmtSize(f.size)}</span></span>`;
+    if(!form.title.value)form.title.value=f.name.replace(/\.[^.]+$/,'').replace(/[_]+/g,' ');};
+  $('#browse').onclick=()=>inp.click();inp.onchange=()=>setFile(inp.files[0]);
+  ['dragenter','dragover'].forEach(ev=>drop.addEventListener(ev,e=>{e.preventDefault();drop.classList.add('over');}));
+  ['dragleave','drop'].forEach(ev=>drop.addEventListener(ev,e=>{e.preventDefault();drop.classList.remove('over');}));
+  drop.addEventListener('drop',e=>setFile(e.dataTransfer.files[0]));
+  form.onsubmit=async e=>{e.preventDefault();
+    if(!file){$('#uperr').textContent='Choose a report file to upload.';return;}
+    const btn=$('#upbtn');btn.disabled=true;btn.textContent='Uploading...';
+    try{
+      const id=crypto.randomUUID();const clientId=form.client.value;
+      const path=await uploadFile(clientId,id,1,file);
+      const row=chk(await sb.from('reports').insert({id,client_id:clientId,title:form.title.value.trim(),category:form.cat.value,period:form.period.value,type:typeFromName(file.name),file_name:file.name,file_path:path,size:file.size,status:form.status.value,uploaded_by:me().id}).select().single());
+      const r=mapReport(row);S.reports.push(r);log('uploaded',r.id);
+      if(r.status==='published'&&form.notify.checked){
+        const emails=S.users.filter(u=>u.clientId===r.clientId&&u.status==='active').map(u=>u.email);
+        if(emails.length){const a=document.createElement('a');a.href=mailtoLink('',`New report ready: ${r.title}`,`Hello,\n\nA new report is ready for you in the Finnova Client Portal:\n\n${r.title} (${fmtPeriod(r.period)})\n\nSign in here: ${SITE_URL}\n\nBest regards,\n${me().name}\nFinnova CFO Solutions`,emails.join(','));a.click();}
+        else toast('Uploaded. This client has no active users yet, so no email draft was opened.');
+      }else toast('Report uploaded');
+      go('report-'+r.id);
+    }catch(err){$('#uperr').textContent='Upload failed: '+err.message;btn.disabled=false;btn.textContent='Upload report';}};
+}
+
+async function createInvite(name,email,clientId,role){
+  const row=chk(await sb.from('invites').insert({name,email,client_id:role==='admin'?null:clientId,role:role||'client'}).select().single());
+  const u=mapInvite(row);S.users.push(u);log('invited',null,email);return u;
+}
+function inviteLink(u){return SITE_URL+'#invite-'+u.inviteToken;}
+function showInviteLink(u){
+  const c=getClient(u.clientId);
+  const body=`Hello ${u.name},\n\nFinnova has set up your access to the Finnova Client Portal${c?' for '+c.name:''}, where you can view your financial reports, notes and comments.\n\nActivate your account here:\n${inviteLink(u)}\n\nBest regards,\n${me().name}\nFinnova CFO Solutions`;
+  const m=modal(`<h2>Invite ready</h2><p class="muted">Send this personal link to <b>${esc(u.email)}</b>. They open it, create a password, and confirm their email.</p>
+  <div class="copyrow"><input readonly value="${esc(inviteLink(u))}" id="invl"><button class="btn" id="invc">Copy link</button></div>
+  <div class="acts"><button class="btn" data-x>Close</button><a class="btn primary" style="text-decoration:none" href="${esc(mailtoLink(u.email,'Your Finnova Client Portal access',body))}">Open email draft</a></div>`);
+  $('[data-x]',m).onclick=closeModal;$('#invc').onclick=()=>copyText(inviteLink(u),$('#invl'));
+}
+function openInvite(clientId){
+  const m=modal(`<h2>Invite a user</h2><form class="form" id="ivf">
+   <label>Access<select name="client" required>${S.clients.map(c=>`<option value="${c.id}" ${c.id===clientId?'selected':''}>${esc(c.name)}</option>`).join('')}<option value="__admin">Finnova team member (admin, sees all clients)</option></select></label>
+   <label style="margin-top:12px">Full name<input name="name" required></label><label style="margin-top:12px">Email<input name="email" type="email" required></label>
+   <div class="err" id="iverr"></div><div class="acts"><button type="button" class="btn" data-x>Cancel</button><button class="btn primary">Create invite</button></div></form>`);
+  $('[data-x]',m).onclick=closeModal;
+  $('#ivf').onsubmit=async e=>{e.preventDefault();const f=e.target;const em=f.email.value.trim();
+    if(S.users.some(u=>u.email.toLowerCase()===em.toLowerCase())){$('#iverr').textContent='A user or invite with that email already exists.';return;}
+    try{const adm=f.client.value==='__admin';const u=await createInvite(f.name.value.trim(),em,adm?null:f.client.value,adm?'admin':'client');closeModal();render();showInviteLink(u);}
+    catch(err){$('#iverr').textContent=err.message;}};
+}
+function vReports(main){
+  const f=repFilter;
+  let list=S.reports.slice().sort((a,b)=>b.uploadedAt-a.uploadedAt);
+  if(f.client)list=list.filter(r=>r.clientId===f.client);if(f.type)list=list.filter(r=>r.type===f.type);if(f.cat)list=list.filter(r=>r.category===f.cat);if(f.status)list=list.filter(r=>r.status===f.status);
+  if(f.q){const q=f.q.toLowerCase();list=list.filter(r=>(r.title+' '+r.fileName).toLowerCase().includes(q));}
+  const opt=(arr,val)=>arr.map(o=>`<option value="${esc(o[0])}" ${o[0]===val?'selected':''}>${esc(o[1])}</option>`).join('');
+  main.innerHTML=`<div class="page-head"><div><h1>Reports library</h1><div class="muted">${list.length} report${list.length===1?'':'s'} shown</div></div><button class="btn primary" data-act="nav" data-id="upload">Upload report</button></div>
+  <div class="filters">
+   <select id="fc"><option value="">All clients</option>${opt(S.clients.map(c=>[c.id,c.name]),f.client)}</select>
+   <select id="ft"><option value="">All types</option>${opt([['html','HTML dashboard'],['pdf','PDF'],['xlsx','Excel']],f.type)}</select>
+   <select id="fk"><option value="">All categories</option>${opt(CATEGORIES.map(c=>[c,c]),f.cat)}</select>
+   <select id="fs"><option value="">Any status</option>${opt([['published','Published'],['draft','Draft']],f.status)}</select>
+   <input id="fq" placeholder="Search title or file" value="${esc(f.q)}">
+  </div>
+  ${table([{h:'Report'},{h:'Client'},{h:'Category'},{h:'Period'},{h:'Type'},{h:'Status'},{h:'Uploaded'},{h:'Views',c:'n'},{h:'Open comments',c:'n'},{h:'Actions'}],
+    list.map(r=>({attr:`data-go="report-${r.id}"`,cells:[`<b>${esc(r.title)}</b>`,esc((getClient(r.clientId)||{}).name),esc(r.category),fmtPeriod(r.period),typeBadge(r.type),statusPill(r),fmtDate(r.uploadedAt),r.views||0,openCount(r.id)||'',
+      `${r.status==='published'?`<button class="btn sm" data-act="unpub" data-id="${r.id}">Unpublish</button>`:`<button class="btn sm" data-act="pub" data-id="${r.id}">Publish</button>`} <button class="btn sm danger" data-act="del-report" data-id="${r.id}">Delete</button>`]})),{empty:'No reports match these filters'})}`;
+  const bind=(id,k)=>{const el=$('#'+id);el.addEventListener(id==='fq'?'input':'change',()=>{f[k]=el.value;if(id==='fq'){clearTimeout(bind.t);bind.t=setTimeout(()=>{vReports(main);const q=$('#fq');q.focus();q.setSelectionRange(q.value.length,q.value.length);},250);}else vReports(main);});};
+  bind('fc','client');bind('ft','type');bind('fk','cat');bind('fs','status');bind('fq','q');
+}
+
+function vUsers(main){
+  const users=S.users.slice().sort((a,b)=>(a.role===b.role?0:a.role==='admin'?-1:1)||a.name.localeCompare(b.name));
+  const st=u=>u.status==='active'?'<span class="pill live">Active</span>':u.status==='invited'?'<span class="pill warn">Invite pending</span>':'<span class="pill draft">Disabled</span>';
+  main.innerHTML=`<div class="page-head"><div><h1>Users and invites</h1><div class="muted">Clients cannot sign up on their own. You invite each user and choose their company.</div></div><button class="btn primary" data-act="invite">Invite user</button></div>
+  ${table([{h:'Name'},{h:'Email'},{h:'Client'},{h:'Role'},{h:'Status'},{h:'Last sign in'},{h:'Actions'}],users.map(u=>({cells:[`<b>${esc(u.name)}</b>`,esc(u.email),u.clientId?esc((getClient(u.clientId)||{}).name):'Finnova',u.role==='admin'?'Admin':'Client viewer',st(u),u.lastLogin?fmtDT(u.lastLogin):'Never',
+    u.role==='admin'&&u.status!=='invited'?'':u.status==='invited'?`<button class="btn sm" data-act="inv-link" data-id="${u.id}">Invite link</button> <button class="btn sm danger" data-act="inv-revoke" data-id="${u.id}">Revoke</button>`:u.status==='active'?`<button class="btn sm danger" data-act="u-disable" data-id="${u.id}">Disable</button>`:`<button class="btn sm" data-act="u-enable" data-id="${u.id}">Re-enable</button>`]})))}`;
+}
+ACT.invite=()=>openInvite('');
+ACT['inv-link']=id=>showInviteLink(getUser(id));
+ACT['inv-revoke']=id=>{const u=getUser(id);confirmBox('Revoke invite?','The invite link for '+u.email+' will stop working.','Revoke',async()=>{
+  try{chk(await sb.from('invites').update({status:'revoked'}).eq('id',u.inviteId));S.users=S.users.filter(x=>x.id!==id);log('revoked invite',null,u.email);render();}catch(e){fail(e);}});};
+async function setUserStatus(u,status){try{chk(await sb.from('profiles').update({status}).eq('id',u.id));u.status=status;log(status==='disabled'?'disabled user':'re-enabled user',null,u.email);render();}catch(e){fail(e);}}
+ACT['u-disable']=id=>{const u=getUser(id);confirmBox('Disable user?',u.name+' will no longer see any reports.','Disable',()=>setUserStatus(u,'disabled'));};
+ACT['u-enable']=id=>setUserStatus(getUser(id),'active');
+
+function vActivity(main){
+  const list=S.activity.filter(a=>!actFilter||a.clientId===actFilter);
+  main.innerHTML=`<div class="page-head"><div><h1>Activity log</h1><div class="muted">Who uploaded, viewed, downloaded, shared, and commented.</div></div></div>
+  <div class="filters"><select id="af"><option value="">All clients</option>${S.clients.map(c=>`<option value="${c.id}" ${c.id===actFilter?'selected':''}>${esc(c.name)}</option>`).join('')}</select></div>
+  ${table([{h:'When'},{h:'User'},{h:'Client'},{h:'Action'},{h:'Report or detail',c:'wrap'}],list.map(a=>{const r=a.reportId&&getReport(a.reportId);return{attr:r?`data-go="report-${r.id}"`:'',cells:[fmtDT(a.ts),esc(a.userName),esc((getClient(a.clientId)||{}).name||''),esc(a.action),r?esc(r.title):esc(a.detail)]};}),{empty:'No activity yet'})}`;
+  $('#af').onchange=e=>{actFilter=e.target.value;vActivity(main);};
+}
+function vComments(main){
+  const u=me();const allowed=u.role==='admin'?S.reports:clientReports(u);const ids=new Set(allowed.map(r=>r.id));
+  const list=S.annotations.filter(a=>ids.has(a.reportId)).sort((a,b)=>(a.resolved-b.resolved)||b.createdAt-a.createdAt);
+  main.innerHTML=`<div class="page-head"><div><h1>${u.role==='admin'?'All comments':'Comments'}</h1><div class="muted">Annotations left on specific numbers and pages. Open a row to jump to it.</div></div></div>
+  ${table([{h:'Report'},{h:'Where'},{h:'Comment',c:'wrap'},{h:'By'},{h:'Replies',c:'n'},{h:'Date'},{h:'Status'}].concat(u.role==='admin'?[]:[]),list.map(a=>{const r=getReport(a.reportId);return{attr:`data-go="report-${r.id}"`,cells:[esc(r.title)+(u.role==='admin'?`<div class="muted small">${esc((getClient(r.clientId)||{}).name)}</div>`:''),esc(a.label||''),esc(a.text),esc(a.authorName),a.replies.length,fmtDate(a.createdAt),a.resolved?'<span class="pill draft">Resolved</span>':'<span class="pill warn">Open</span>']};}),{empty:'No comments yet. Open a report and use Annotate to add one.'})}`;
+}
+// ---------- client views
+function vMyReports(main){
+  const u=me();const c=getClient(u.clientId);let list=clientReports(u);
+  if(myFilter.cat)list=list.filter(r=>r.category===myFilter.cat);
+  if(myFilter.q){const q=myFilter.q.toLowerCase();list=list.filter(r=>r.title.toLowerCase().includes(q));}
+  main.innerHTML=`<div class="page-head"><div><h1>${myFilter.cat?esc(myFilter.cat):'Your financial reports'}</h1><div class="muted">${esc(c?c.name:'')} | Prepared by Finnova CFO Solutions</div></div></div>
+  <div class="filters"><input id="mq" placeholder="Search reports" value="${esc(myFilter.q)}"></div>
+  ${table([{h:'Report'},{h:'Category'},{h:'Period'},{h:'Type'},{h:'Published'},{h:'Status'},{h:'Open comments',c:'n'}],list.map(r=>({attr:`data-go="report-${r.id}"`,cells:[`<b>${esc(r.title)}</b>`,esc(r.category),fmtPeriod(r.period),typeBadge(r.type),fmtDate(r.uploadedAt),S.viewed[u.id+'|'+r.id]?'<span class="muted">Viewed</span>':'<span class="pill new">New</span>',openCount(r.id)||'']})),{empty:'No reports have been published for you yet.'})}`;
+  const q=$('#mq');q.oninput=()=>{myFilter.q=q.value;clearTimeout(vMyReports.t);vMyReports.t=setTimeout(()=>{vMyReports(main);const n=$('#mq');n.focus();n.setSelectionRange(n.value.length,n.value.length);},250);};
+}
+function vAccount(main){
+  const u=me();const c=getClient(u.clientId);
+  main.innerHTML=`<div class="page-head"><div><h1>My account</h1></div></div>
+  <div class="card form" style="max-width:520px"><div class="nav-meta" style="padding:0 0 12px"><b>${esc(u.name)}</b><br>${esc(u.email)}<br>${esc(c?c.name:'')}</div>
+  <form id="pwf" class="form"><h3>Change password</h3><label>Current password<input type="password" name="p0" required></label><label style="margin-top:12px">New password (8+ characters)<input type="password" name="p1" minlength="8" required></label>
+  <div class="err" id="pwerr"></div><div class="form-actions"><button class="btn primary">Update password</button></div></form></div>`;
+  $('#pwf').onsubmit=async e=>{e.preventDefault();const f=e.target;
+    const chkPw=await sb.auth.signInWithPassword({email:u.email,password:f.p0.value});if(chkPw.error){$('#pwerr').textContent='Current password is incorrect.';return;}
+    const {error}=await sb.auth.updateUser({password:f.p1.value});if(error){$('#pwerr').textContent=error.message;return;}f.reset();toast('Password updated');};
+}
+
+// ---------- report viewer
+let viewerGen=0;
+function vReport(main,id){
+  const u=me();const r=getReport(id);
+  if(!r||(u.role!=='admin'&&(r.clientId!==u.clientId||r.status!=='published'))){main.className='pad';main.innerHTML=`<div class="empty-state"><h2>Report not available</h2><p>It may have been removed or unpublished.</p><button class="btn" data-act="nav" data-id="${u.role==='admin'?'reports':'my-reports'}">Back to reports</button></div>`;return;}
+  const c=getClient(r.clientId);const isAdmin=u.role==='admin';
+  main.innerHTML=`<div class="rv">
+   <div class="rv-bar">
+    <button class="btn" data-act="nav" data-id="${isAdmin?'reports':'my-reports'}">Back</button>
+    <div class="rv-title"><h2>${esc(r.title)} ${isAdmin?statusPill(r):''}</h2><div class="muted small">${esc(c?c.name:'')} | ${esc(r.category)} | ${fmtPeriod(r.period)} | ${typeBadge(r.type)} | Version ${r.version||1}, updated ${fmtDT(r.replacedAt||r.uploadedAt)}</div></div>
+    <div class="rv-actions">
+     <button class="btn" id="annBtn" title="Click on any number or spot to leave a comment">Annotate</button>
+     <button class="btn" id="shareBtn">Share</button>
+     <button class="btn" id="dlBtn">Download</button>
+     ${isAdmin?`<button class="btn" id="repBtn">Replace file</button><input type="file" id="repFile" hidden accept=".html,.htm,.pdf,.xlsx,.xls,.xlsm,.csv">${r.status==='draft'?`<button class="btn primary" data-act="pub" data-id="${r.id}">Publish</button>`:''}`:''}
+    </div></div>
+   <div class="rv-hint" id="annHint" hidden>Annotate mode is on. Click any number, table cell, or spot on a page to add a comment. Press Esc or click Annotate again to stop.</div>
+   <div class="rv-body" id="rvBody"><div class="loading">Loading report...</div></div></div>`;
+  $('#annBtn').onclick=()=>setAnnotate(!annotateMode);
+  $('#shareBtn').onclick=()=>openShare(r.id);
+  $('#dlBtn').onclick=()=>downloadReport(r.id);
+  if(isAdmin){$('#repBtn').onclick=()=>$('#repFile').click();$('#repFile').onchange=e=>replaceFile(r.id,e.target.files[0]);}
+  if(!isAdmin){const k=u.id+'|'+r.id;const first=!S.viewed[k];S.viewed[k]=Date.now();r.views=(r.views||0)+1;sb.rpc('record_view',{rid:r.id}).then(x=>{if(x.error)console.warn(x.error);});if(first)renderNav(myFilter.cat?'my-reports|'+myFilter.cat:'my-reports');}
+  startPoll(()=>pollReport(r.id),20000);
+  mountViewer($('#rvBody'),r);
+}
+function setAnnotate(on){
+  annotateMode=on;const b=$('#annBtn');if(b){b.classList.toggle('on',on);b.textContent=on?'Annotating: on':'Annotate';}
+  const h=$('#annHint');if(h)h.hidden=!on;const body=$('#rvBody');if(body)body.classList.toggle('annotating',on);
+  if(!on)closePop();if(currentViewer&&currentViewer.onMode)currentViewer.onMode(on);
+}
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){if($('.ann-pop'))closePop();else if($('#modalBg'))closeModal();else if(annotateMode)setAnnotate(false);}});
+
+async function mountViewer(box,r){
+  const gen=++viewerGen;currentViewer=null;
+  let blob=null;try{blob=await fileBlob(r);}catch(e){console.warn(e);}
+  if(gen!==viewerGen)return;
+  if(!blob){box.innerHTML='<div class="loading">The file for this report could not be loaded. Try Refresh, or contact Finnova.</div>';return;}
+  try{
+    if(r.type==='html')currentViewer=await viewHTML(box,r,blob,gen);
+    else if(r.type==='pdf')currentViewer=await viewPDF(box,r,blob,gen);
+    else currentViewer=await viewXLSX(box,r,blob,gen);
+  }catch(e){if(gen===viewerGen)box.innerHTML=`<div class="loading">This file could not be previewed (${esc(e.message||e)}). You can still download it.</div>`;}
+}
+const numFor=(rid,aid)=>annsFor(rid).findIndex(a=>a.id===aid)+1;
+
+// HTML dashboards: rendered in a frame, any element can be annotated
+function cssPath(el){const parts=[];while(el&&el.nodeType===1&&el.tagName!=='HTML'){if(el.tagName==='BODY'){parts.unshift('body');break;}const p=el.parentElement;parts.unshift(el.tagName.toLowerCase()+':nth-child('+(Array.prototype.indexOf.call(p.children,el)+1)+')');el=p;}return parts.join('>');}
+function htmlLabel(el){
+  const cell=el.closest('td,th');
+  if(cell){const tr=cell.parentElement;const first=tr.cells[0];const row=first&&first!==cell?first.textContent.trim():'';const tb=cell.closest('table');let col='';
+    const hr=tb&&tb.tHead&&tb.tHead.rows[0];if(hr&&tr.parentElement.tagName!=='THEAD'&&hr.cells[cell.cellIndex])col=hr.cells[cell.cellIndex].textContent.trim();
+    return [row,col,cell.textContent.trim()].filter(Boolean).map(s=>s.slice(0,40)).join(' | ');}
+  const k=el.closest('.kpi,.card,[class*=kpi],[class*=card]');const src=k&&k.textContent.trim().length<120?k:el;
+  return src.textContent.trim().replace(/\s+/g,' ').slice(0,70)||el.tagName.toLowerCase();
+}
+function viewHTML(box,r,blob,gen){
+  return blob.text().then(text=>new Promise(resolve=>{
+    box.innerHTML='';const ifr=document.createElement('iframe');ifr.className='rv-frame';ifr.title=r.title;box.appendChild(ifr);
+    let hover=null;
+    const v={
+      markAll(){const d=ifr.contentDocument;if(!d)return;$$('.fn-ann',d).forEach(e=>{e.classList.remove('fn-ann','fn-res');e.removeAttribute('data-fn-n');e.removeAttribute('data-fn-id');});
+        annsFor(r.id).forEach((a,i)=>{if(a.resolved&&!showResolved)return;let el=null;try{el=a.anchor.path&&d.querySelector(a.anchor.path);}catch(e){}if(!el)return;el.classList.add('fn-ann');if(a.resolved)el.classList.add('fn-res');el.setAttribute('data-fn-n',i+1);el.setAttribute('data-fn-id',a.id);});},
+      focus(aid){const d=ifr.contentDocument;const a=S.annotations.find(x=>x.id===aid);if(!d||!a)return;let el=null;try{el=d.querySelector(a.anchor.path);}catch(e){}if(!el){toast('That spot is no longer in the current version of the file');return;}
+        el.scrollIntoView({block:'center',behavior:'smooth'});el.classList.add('fn-flash');setTimeout(()=>el.classList.remove('fn-flash'),1600);},
+      onMode(on){const d=ifr.contentDocument;if(d&&d.body)d.body.classList.toggle('fn-annotating',on);if(!on&&hover){hover.classList.remove('fn-hover');hover=null;}}
+    };
+    ifr.onload=()=>{
+      if(gen!==viewerGen)return;const d=ifr.contentDocument;if(!d){resolve(v);return;}
+      const st=d.createElement('style');
+      st.textContent='.fn-hover{outline:2px dashed #2c7a7b!important;outline-offset:1px;cursor:copy!important}.fn-annotating *{cursor:copy!important}'+
+        '.fn-ann{outline:2px solid #e0a800!important;outline-offset:1px;background-color:rgba(255,214,0,.2)!important;position:relative}'+
+        '.fn-ann.fn-res{outline-color:#c9c6bd!important;background-color:rgba(200,200,200,.15)!important}'+
+        '.fn-ann::after{content:attr(data-fn-n);position:absolute;top:-9px;right:-9px;background:#e0a800;color:#23262b;font:bold 10px Arial;border-radius:9px;min-width:16px;height:16px;line-height:16px;text-align:center;padding:0 3px;z-index:9;border:1px solid #fff}'+
+        '.fn-flash{box-shadow:0 0 0 5px #ffd34d!important}';
+      (d.head||d.documentElement).appendChild(st);
+      d.addEventListener('mouseover',e=>{if(!annotateMode)return;if(hover)hover.classList.remove('fn-hover');hover=e.target;if(hover&&hover!==d.body&&hover!==d.documentElement)hover.classList.add('fn-hover');},true);
+      d.addEventListener('click',e=>{
+        const el=e.target;if(!el||el===d.body||el===d.documentElement)return;
+        if(annotateMode){e.preventDefault();e.stopPropagation();el.classList.remove('fn-hover');
+          const fr=ifr.getBoundingClientRect(),er=el.getBoundingClientRect();
+          openPop(fr.left+er.left+Math.min(er.width,200),fr.top+er.bottom+6,r.id,{kind:'html',path:cssPath(el)},htmlLabel(el));return;}
+        const an=el.closest('[data-fn-id]');if(an){focusInPanel(an.getAttribute('data-fn-id'));}
+      },true);
+      v.markAll();resolve(v);
+    };
+    ifr.srcdoc=text;
+  }));
+}
+
+// PDF: pages drawn with pdf.js, comments pinned to a spot on a page
+async function viewPDF(box,r,blob,gen){
+  await ensureLib('pdf');
+  const pdf=await window.pdfjsLib.getDocument({data:new Uint8Array(await blob.arrayBuffer())}).promise;
+  if(gen!==viewerGen)return null;
+  box.innerHTML='<div class="pdf-pages" id="pdfPages"></div>';const wrap=$('#pdfPages');
+  for(let i=1;i<=pdf.numPages;i++){
+    const page=await pdf.getPage(i);if(gen!==viewerGen)return null;
+    const vp=page.getViewport({scale:1.6});const pg=document.createElement('div');pg.className='pdf-page';pg.dataset.page=i;pg.style.width=Math.round(vp.width/1.6*1.25)+'px';
+    const cv=document.createElement('canvas');cv.width=vp.width;cv.height=vp.height;pg.appendChild(cv);wrap.appendChild(pg);
+    await page.render({canvasContext:cv.getContext('2d'),viewport:vp}).promise;
+    pg.addEventListener('click',e=>{
+      const pin=e.target.closest('.pdf-pin');if(pin){focusInPanel(pin.dataset.id);return;}
+      if(!annotateMode)return;const rc=pg.getBoundingClientRect();
+      const x=(e.clientX-rc.left)/rc.width,y=(e.clientY-rc.top)/rc.height;
+      openPop(e.clientX,e.clientY+12,r.id,{kind:'pdf',page:i,x:+x.toFixed(4),y:+y.toFixed(4)},'Page '+i+' of '+pdf.numPages);
+    });
+  }
+  const v={
+    markAll(){$$('.pdf-pin',wrap).forEach(p=>p.remove());annsFor(r.id).forEach((a,i)=>{if(a.anchor.kind!=='pdf'||(a.resolved&&!showResolved))return;const pg=$(`.pdf-page[data-page="${a.anchor.page}"]`,wrap);if(!pg)return;
+      const p=document.createElement('div');p.className='pdf-pin'+(a.resolved?' res':'');p.dataset.id=a.id;p.textContent=i+1;p.style.left=(a.anchor.x*100)+'%';p.style.top=(a.anchor.y*100)+'%';p.title=a.text;pg.appendChild(p);});},
+    focus(aid){const p=$(`.pdf-pin[data-id="${aid}"]`,wrap);if(!p){const a=S.annotations.find(x=>x.id===aid);const pg=a&&$(`.pdf-page[data-page="${a.anchor.page}"]`,wrap);if(pg)pg.scrollIntoView({behavior:'smooth'});return;}
+      p.scrollIntoView({block:'center',behavior:'smooth'});p.classList.add('flash');setTimeout(()=>p.classList.remove('flash'),1600);}
+  };
+  v.markAll();return v;
+}
+
+// Excel: grid preview with frozen header row and first column, comments on cells
+async function viewXLSX(box,r,blob,gen){
+  await ensureLib('xlsx');
+  const wb=XLSX.read(new Uint8Array(await blob.arrayBuffer()),{type:'array'});
+  if(gen!==viewerGen)return null;
+  let sheet=wb.SheetNames[0];
+  box.innerHTML=`<div class="xl-wrap"><div class="xl-tabs" id="xlTabs"></div><div class="xl-grid" id="xlGrid"></div><div class="xl-note" id="xlNote"></div></div>`;
+  const MAXR=1500,MAXC=60;
+  function cellText(c){if(!c)return'';if(c.w!=null)return c.w;if(c.t==='n'&&Math.abs(c.v)>=1000)return c.v.toLocaleString('en-US');return String(c.v);}
+  function draw(){
+    $('#xlTabs').innerHTML=wb.SheetNames.map(n=>`<button class="${n===sheet?'on':''}" data-s="${esc(n)}">${esc(n)}</button>`).join('');
+    $$('#xlTabs button').forEach(b=>b.onclick=()=>{sheet=b.dataset.s;draw();v.markAll();});
+    const ws=wb.Sheets[sheet];const ref=ws&&ws['!ref'];
+    if(!ref){$('#xlGrid').innerHTML='<div class="loading">This sheet is empty.</div>';$('#xlNote').textContent='';return;}
+    const rg=XLSX.utils.decode_range(ref);const r1=Math.min(rg.e.r,rg.s.r+MAXR-1),c1=Math.min(rg.e.c,rg.s.c+MAXC-1);
+    let h='<table class="xl"><thead><tr><th class="corner"></th>';
+    for(let c=rg.s.c;c<=c1;c++)h+=`<th>${XLSX.utils.encode_col(c)}</th>`;h+='</tr></thead><tbody>';
+    for(let rr=rg.s.r;rr<=r1;rr++){h+=`<tr><th>${rr+1}</th>`;for(let c=rg.s.c;c<=c1;c++){const a=XLSX.utils.encode_cell({r:rr,c});const cell=ws[a];
+      h+=`<td data-ref="${a}" class="${c===rg.s.c?'c0':''}${cell&&cell.t==='n'?' num':''}">${esc(cellText(cell))}</td>`;}h+='</tr>';}
+    $('#xlGrid').innerHTML=h+'</tbody></table>';
+    $('#xlNote').textContent=(rg.e.r>r1||rg.e.c>c1)?`Preview shows the first ${r1-rg.s.r+1} rows and ${c1-rg.s.c+1} columns. Download the file to see everything.`:`${wb.SheetNames.length} sheet${wb.SheetNames.length===1?'':'s'} | Header row and first column stay frozen while you scroll.`;
+    $('#xlGrid').onclick=e=>{const td=e.target.closest('td[data-ref]');if(!td)return;
+      if(!annotateMode){if(td.dataset.ann)focusInPanel(td.dataset.ann);return;}
+      const ref2=td.dataset.ref;const rowN=XLSX.utils.decode_cell(ref2).r;const colN=XLSX.utils.decode_cell(ref2).c;
+      const rowLbl=cellText(ws[XLSX.utils.encode_cell({r:rowN,c:rg.s.c})]);const colLbl=cellText(ws[XLSX.utils.encode_cell({r:rg.s.r,c:colN})]);
+      const label=[sheet+'!'+ref2,colN!==rg.s.c?rowLbl:'',rowN!==rg.s.r?colLbl:'',td.textContent].filter(Boolean).map(s=>String(s).slice(0,40)).join(' | ');
+      const rc=td.getBoundingClientRect();openPop(rc.left,rc.bottom+6,r.id,{kind:'xlsx',sheet,cell:ref2},label);};
+  }
+  const v={
+    markAll(){$$('#xlGrid td.ann').forEach(td=>{td.classList.remove('ann');delete td.dataset.ann;const b=$('.xb',td);if(b)b.remove();});
+      annsFor(r.id).forEach((a,i)=>{if(a.anchor.kind!=='xlsx'||a.anchor.sheet!==sheet||(a.resolved&&!showResolved))return;const td=$(`#xlGrid td[data-ref="${a.anchor.cell}"]`);if(!td)return;
+        td.classList.add('ann');td.dataset.ann=a.id;td.title=a.text;const b=document.createElement('span');b.className='xb';b.textContent=i+1;td.appendChild(b);});},
+    focus(aid){const a=S.annotations.find(x=>x.id===aid);if(!a)return;if(a.anchor.sheet!==sheet&&wb.SheetNames.includes(a.anchor.sheet)){sheet=a.anchor.sheet;draw();v.markAll();}
+      const td=$(`#xlGrid td[data-ref="${a.anchor.cell}"]`);if(!td)return;td.scrollIntoView({block:'center',inline:'center',behavior:'smooth'});td.classList.add('flash');setTimeout(()=>td.classList.remove('flash'),1600);}
+  };
+  draw();v.markAll();return v;
+}
+
+// ---------- annotation popover
+function closePop(){const p=$('.ann-pop');if(p)p.remove();}
+function openPop(x,y,rid,anchor,label){
+  closePop();const p=document.createElement('div');p.className='ann-pop';
+  p.innerHTML=`<div class="lbl"><b>Comment on:</b> ${esc(label)}</div><textarea placeholder="Write a comment or question about this number"></textarea><div class="acts"><button class="btn sm" data-c>Cancel</button><button class="btn sm primary" data-s>Add comment</button></div>`;
+  document.body.appendChild(p);
+  const w=300,hgt=p.offsetHeight||170;p.style.left=Math.max(10,Math.min(x-w/2,innerWidth-w-10))+'px';p.style.top=Math.max(10,Math.min(y,innerHeight-hgt-10))+'px';
+  const ta=$('textarea',p);ta.focus();
+  $('[data-c]',p).onclick=closePop;
+  const submit=async()=>{const t=ta.value.trim();if(!t){ta.focus();return;}const u=me();
+    let a;try{a=mapAnn(chk(await sb.from('annotations').insert({report_id:rid,anchor,label,text:t,author_id:u.id,author_name:u.name}).select().single()));}catch(e){fail(e);return;}
+    S.annotations.push(a);log('commented on',rid,t.slice(0,80));closePop();
+    if(currentViewer)currentViewer.markAll();renderNotes();focusInPanel(a.id,true);};
+  $('[data-s]',p).onclick=submit;
+  ta.addEventListener('keydown',e=>{if(e.key==='Enter'&&(e.metaKey||e.ctrlKey))submit();});
+}
+function focusInPanel(aid,noScrollViewer){
+  if(notesCollapsed){notesCollapsed=false;lsSet('fn-notes-collapsed','0');renderNotes();}
+  const it=$(`.ann-item[data-id="${aid}"]`);
+  if(!it){const a=S.annotations.find(x=>x.id===aid);if(a&&a.resolved&&!showResolved){showResolved=true;renderNotes();if(currentViewer)currentViewer.markAll();return focusInPanel(aid,noScrollViewer);}return;}
+  it.scrollIntoView({block:'nearest',behavior:'smooth'});it.classList.add('flash');setTimeout(()=>it.classList.remove('flash'),1800);
+}
+
+// ---------- notes panel (right side, collapsible, saves automatically)
+function toggleNotes(){notesCollapsed=!notesCollapsed;lsSet('fn-notes-collapsed',notesCollapsed?'1':'0');renderNotes();}
+let noteTimer=null;
+function renderNotes(){
+  const el=$('#notes');if(!el)return;
+  el.classList.toggle('collapsed',notesCollapsed);
+  if(notesCollapsed){el.innerHTML=`<button class="np-expand" onclick="toggleNotes()" title="Show notes panel">NOTES</button>`;return;}
+  const u=me();const rid=shareCtx?shareCtx.reportId:currentReportId;const r=rid?getReport(rid):null;
+  const isAdmin=u&&u.role==='admin'&&!shareCtx;
+  let h=`<div class="np-head"><div><div class="np-title">Notes</div><div class="np-ctx">${r?esc(r.title):'Personal workspace notes'}</div></div><button class="icon-btn" onclick="toggleNotes()" title="Collapse the notes panel">Collapse</button></div><div class="np-body">`;
+  if(r){
+    const notes=S.notes[r.id]||{};
+    if(shareCtx){
+      if(shareCtx.includeNotes){const n=notes.shared||{};h+=`<div class="readnote">${n.text?esc(n.text):'<span class="muted">No notes yet.</span>'}</div><div class="np-status">${n.updatedAt?'Last updated '+fmtDT(n.updatedAt)+' by '+esc(n.by):''}</div>`;}
+      else h+=`<div class="muted small">Notes and comments are not included in this shared link.</div>`;
+    }else{
+      if(isAdmin)h+=`<div class="seg"><button data-k="shared" class="${noteKind==='shared'?'on':''}">Shared with client</button><button data-k="internal" class="${noteKind==='internal'?'on':''}">Internal (Finnova only)</button></div>`;
+      const k=isAdmin?noteKind:'shared';const n=notes[k]||{};
+      h+=`<textarea id="noteText" placeholder="${k==='internal'?'Private notes. Clients never see these.':'Notes about this report. Finnova and your team both see these.'}">${esc(n.text||'')}</textarea>
+        <div class="np-status" id="noteStatus">${n.updatedAt?'Saved '+fmtDT(n.updatedAt)+' by '+esc(n.by):'Saves automatically as you type'}</div>`;
+    }
+    if(!shareCtx||shareCtx.includeNotes){
+      const all=annsFor(r.id);const list=all.filter(a=>showResolved||!a.resolved);const open=all.filter(a=>!a.resolved).length;
+      h+=`<div class="np-sec"><span>Comments (${open} open)</span><label><input type="checkbox" id="showRes" ${showResolved?'checked':''}> Show resolved</label></div>`;
+      if(!list.length)h+=`<div class="muted small">${shareCtx?'No comments yet.':'No comments yet. Click Annotate, then click any number or spot in the report.'}</div>`;
+      h+=list.map(a=>{const n=all.indexOf(a)+1;const mine=u&&(a.authorId===u.id||u.role==='admin');
+        return `<div class="ann-item ${a.resolved?'res':''}" data-id="${a.id}"><div class="ann-top"><span class="ann-num">${n}</span><span class="ann-label">${esc(a.label||'')}</span></div>
+        <div class="ann-text">${esc(a.text)}</div><div class="ann-meta">${esc(a.authorName)} | ${fmtDT(a.createdAt)}${a.resolved?' | Resolved':''}</div>
+        ${a.replies.map(x=>`<div class="ann-reply"><div>${esc(x.text)}</div><div class="ann-meta">${esc(x.authorName)} | ${fmtDT(x.createdAt)}</div></div>`).join('')}
+        <div class="ann-acts"><button class="lnk" data-a="goto">Show in report</button>${shareCtx?'':`<button class="lnk" data-a="reply">Reply</button><button class="lnk" data-a="res">${a.resolved?'Reopen':'Resolve'}</button>${mine?'<button class="lnk red" data-a="del">Delete</button>':''}`}</div></div>`;}).join('');
+    }
+  }else if(u){
+    const n=S.wsNotes[u.id]||{};
+    h+=`<textarea id="noteText" placeholder="Your own notes and to-dos. Only you see these.">${esc(n.text||'')}</textarea><div class="np-status" id="noteStatus">${n.updatedAt?'Saved '+fmtDT(n.updatedAt):'Saves automatically as you type'}</div>
+      <div class="muted small" style="margin-top:14px">Open any report to see its shared notes and comments here.</div>`;
+  }
+  el.innerHTML=h+'</div>';
+  $$('.seg button',el).forEach(b=>b.onclick=()=>{noteKind=b.dataset.k;renderNotes();});
+  const ta=$('#noteText',el);
+  if(ta)ta.addEventListener('input',()=>{const st=$('#noteStatus');st.textContent='Saving...';st.classList.add('saving');clearTimeout(noteTimer);
+    noteTimer=setTimeout(()=>{const now=Date.now();
+      const iso=new Date(now).toISOString();let p;
+      if(r){const k=isAdmin?noteKind:'shared';S.notes[r.id]=S.notes[r.id]||{};S.notes[r.id][k]={text:ta.value,updatedAt:now,by:u.name};p=sb.from('notes').upsert({report_id:r.id,kind:k,text:ta.value,updated_at:iso,updated_by:u.name});}
+      else{S.wsNotes[u.id]={text:ta.value,updatedAt:now};p=sb.from('ws_notes').upsert({user_id:u.id,text:ta.value,updated_at:iso});}
+      p.then(x=>{st.classList.remove('saving');if(x.error){st.textContent='Not saved: '+x.error.message;return;}st.textContent='Saved '+fmtTime(now)+(r?' by '+u.name:'');});},700);});
+  const sr=$('#showRes',el);if(sr)sr.onchange=()=>{showResolved=sr.checked;renderNotes();if(currentViewer)currentViewer.markAll();};
+  $$('.ann-item',el).forEach(it=>it.addEventListener('click',e=>{
+    const b=e.target.closest('[data-a]');if(!b)return;const a=S.annotations.find(x=>x.id===it.dataset.id);if(!a)return;
+    if(b.dataset.a==='goto'){if(currentViewer)currentViewer.focus(a.id);}
+    else if(b.dataset.a==='res'){a.resolved=!a.resolved;sb.from('annotations').update({resolved:a.resolved}).eq('id',a.id).then(x=>{if(x.error)fail(x.error);});log(a.resolved?'resolved a comment on':'reopened a comment on',a.reportId);renderNotes();if(currentViewer)currentViewer.markAll();}
+    else if(b.dataset.a==='del'){S.annotations=S.annotations.filter(x=>x.id!==a.id);sb.from('annotations').delete().eq('id',a.id).then(x=>{if(x.error)fail(x.error);});renderNotes();if(currentViewer)currentViewer.markAll();}
+    else if(b.dataset.a==='reply'){if($('.reply-box',it))return;const box=document.createElement('div');box.className='reply-box';box.style.marginTop='8px';
+      box.innerHTML='<textarea style="min-height:60px" placeholder="Write a reply"></textarea><div style="display:flex;justify-content:flex-end;gap:6px;margin-top:6px"><button class="btn sm" data-rc>Cancel</button><button class="btn sm primary" data-rs>Reply</button></div>';
+      it.appendChild(box);const t=$('textarea',box);t.focus();$('[data-rc]',box).onclick=()=>box.remove();
+      $('[data-rs]',box).onclick=()=>{if(!t.value.trim())return;a.replies.push({authorName:me().name,text:t.value.trim(),createdAt:Date.now()});sb.from('annotations').update({replies:a.replies}).eq('id',a.id).then(x=>{if(x.error)fail(x.error);});log('replied to a comment on',a.reportId);renderNotes();};}
+  }));
+}
+
+// ---------- download, replace
+async function downloadReport(rid){
+  const r=getReport(rid);let blob;try{blob=await fileBlob(r);}catch(e){fail(e);return;}
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=r.fileName;document.body.appendChild(a);a.click();
+  setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},2000);if(me())log('downloaded',rid);
+}
+async function replaceFile(rid,file){
+  if(!file)return;const t=typeFromName(file.name);if(!t){toast('Unsupported file type');return;}
+  const r=getReport(rid);toast('Uploading new version...');
+  try{
+    const v=(r.version||1)+1;const path=await uploadFile(r.clientId,r.id,v,file);
+    const versions=(r.versions||[]).concat([{filePath:r.filePath,fileName:r.fileName,at:r.replacedAt||r.uploadedAt,version:r.version||1}]);
+    const row=chk(await sb.from('reports').update({file_path:path,file_name:file.name,size:file.size,type:t,version:v,versions,replaced_at:new Date().toISOString()}).eq('id',rid).select().single());
+    Object.assign(r,mapReport(row));log('uploaded a new version of',rid,'Version '+v);toast('New version uploaded. Share links now show this version.');render();
+  }catch(e){fail(e);}
+}
+
+// ---------- share links (live: always show the latest file, notes and comments)
+function shareUrl(s){return SITE_URL+'#share-'+s.token;}
+function openShare(rid){
+  const r=getReport(rid);let s=S.shares.find(x=>x.reportId===rid&&x.active);
+  const draw=()=>{
+    const m=modal(`<h2>Share this report</h2><p class="muted">A share link always shows the <b>latest</b> version of the file plus the current shared notes and comments. When anything changes, people with the link see the update automatically. Internal notes are never shared.</p>
+    ${s?`<div class="copyrow"><input readonly id="shl" value="${esc(shareUrl(s))}"><button class="btn" id="shc">Copy link</button></div>
+      <label class="chk" style="display:flex;font-size:13px"><input type="checkbox" id="shn" ${s.includeNotes?'checked':''}> Include shared notes and comments</label>
+      <div class="muted small" style="margin-top:8px">Created ${fmtDT(s.createdAt)} by ${esc(s.createdBy)}. Anyone with this link can view the report without signing in, so only send it to people you trust.</div>
+      <div class="acts"><button class="btn danger" id="shr">Turn off link</button><button class="btn" id="sho">Open shared view</button><button class="btn primary" data-x>Done</button></div>`
+     :`<div class="acts"><button class="btn" data-x>Cancel</button><button class="btn primary" id="shm">Create share link</button></div>`}`);
+    $('[data-x]',m).onclick=closeModal;
+    if(s){$('#shc').onclick=()=>copyText(shareUrl(s),$('#shl'));$('#shn').onchange=e=>{s.includeNotes=e.target.checked;sb.from('shares').update({include_notes:s.includeNotes}).eq('token',s.token).then(x=>{if(x.error)fail(x.error);});};
+      $('#shr').onclick=async()=>{try{chk(await sb.from('shares').update({active:false}).eq('token',s.token));}catch(e){fail(e);return;}s.active=false;log('turned off share link for',rid);s=null;draw();toast('Share link turned off');};
+      $('#sho').onclick=()=>{closeModal();go('share-'+s.token);};}
+    else $('#shm').onclick=async()=>{try{s=mapShare(chk(await sb.from('shares').insert({report_id:rid,created_by:me().name}).select().single()));}catch(e){fail(e);return;}S.shares.push(s);log('created share link for',rid);draw();};
+  };
+  draw();
+}
+let shareVersion=null;
+async function loadShare(tok){
+  const {data,error}=await sb.rpc('get_share',{tok});if(error||!data)return null;
+  const r=mapReport(data.report);
+  if(!S.reports.some(x=>x.id===r.id))S.reports.push(r);else Object.assign(getReport(r.id),r);
+  if(!getClient(r.clientId))S.clients.push({id:r.clientId,name:data.client||''});
+  S.notes[r.id]=S.notes[r.id]||{};if(data.notes)putNote(data.notes);else delete S.notes[r.id].shared;
+  S.annotations=S.annotations.filter(a=>a.reportId!==r.id).concat((data.annotations||[]).map(mapAnn));
+  return mapShare(data.share);
+}
+async function renderShare(tok){
+  closePop();shellFor='share';currentReportId=null;annotateMode=false;
+  if(!shareCtx||shareCtx.token!==tok)app().innerHTML='<div class="loading" style="grid-row:span 2">Loading shared report...</div>';
+  const s=await loadShare(tok);const r=s&&getReport(s.reportId);
+  if(!r){shareCtx=null;currentViewer=null;authCard(`<h2>This link is no longer active</h2><p class="muted">Ask Finnova for a new link.</p>`);return;}
+  shareCtx=s;shareVersion=r.version+'|'+r.filePath;const c=getClient(r.clientId);
+  app().innerHTML=`<header class="topbar"><div class="brand"><div class="logo">F</div><div>Finnova Client Portal<small>Shared report</small></div></div>
+    <span class="pill live">Live copy: updates automatically</span><div class="spacer"></div><button class="btn sm" onclick="history.replaceState(null,'',SITE_URL);render()">${me()?'Back to portal':'Sign in'}</button></header>
+    <div class="body"><nav class="leftnav" id="leftnav"><div class="nav-sec">Report</div><button class="tab on"><span>${esc(r.title)}</span></button>
+      <div class="nav-sec">Details</div><div class="nav-meta" id="shMeta"></div></nav>
+      <main id="main"><div class="rv"><div class="rv-bar"><div class="rv-title"><h2>${esc(r.title)}</h2><div class="muted small">${esc(c?c.name:'')} | ${fmtPeriod(r.period)} | ${typeBadge(r.type)}</div></div><div class="rv-actions"><button class="btn" id="dlBtn">Download</button></div></div>
+      <div class="rv-body" id="rvBody"><div class="loading">Loading report...</div></div></div></main><aside class="notes" id="notes"></aside></div>`;
+  $('#dlBtn').onclick=()=>downloadReport(r.id);
+  shareMeta();renderNotes();mountViewer($('#rvBody'),r);
+  startPoll(()=>pollShare(tok),15000);
+}
+function shareMeta(){const s=shareCtx;const r=s&&getReport(s.reportId);const el=$('#shMeta');if(!r||!el)return;const n=(S.notes[r.id]||{}).shared;
+  el.innerHTML=`<b>Client</b><br>${esc((getClient(r.clientId)||{}).name)}<br><b>Period</b><br>${fmtPeriod(r.period)}<br><b>Version</b><br>${r.version||1}, updated ${fmtDT(r.replacedAt||r.uploadedAt)}<br><b>Notes updated</b><br>${n&&n.updatedAt&&s.includeNotes?fmtDT(n.updatedAt):'None'}<br><b>Shared by</b><br>${esc(s.createdBy)}`;}
+
+// ---------- live updates: poll for new notes, comments and file versions
+let pollTimer=null;
+function stopPoll(){if(pollTimer){clearInterval(pollTimer);pollTimer=null;}}
+function startPoll(fn,ms){stopPoll();pollTimer=setInterval(()=>{if(!document.hidden)fn();},ms);}
+const isTyping=()=>document.activeElement&&['TEXTAREA','INPUT','SELECT'].includes(document.activeElement.tagName);
+async function pollShare(tok){
+  if(!shareCtx||shareCtx.token!==tok)return stopPoll();
+  const s=await loadShare(tok);const r=s&&getReport(s.reportId);
+  if(!r||(r.version+'|'+r.filePath)!==shareVersion){stopPoll();renderShare(tok);return;}
+  shareCtx=s;shareMeta();if(!isTyping())renderNotes();if(currentViewer)currentViewer.markAll();
+}
+async function pollReport(rid){
+  if(currentReportId!==rid)return stopPoll();
+  const [n,a,r]=await Promise.all([sb.from('notes').select('*').eq('report_id',rid),sb.from('annotations').select('*').eq('report_id',rid),sb.from('reports').select('*').eq('id',rid).maybeSingle()]);
+  if(n.error||a.error||r.error||currentReportId!==rid)return;
+  if(!r.data){stopPoll();render();return;}
+  const old=getReport(rid);const nr=mapReport(r.data);
+  if(old&&(old.filePath!==nr.filePath)){Object.assign(old,nr);stopPoll();render();return;}
+  n.data.forEach(putNote);S.annotations=S.annotations.filter(x=>x.reportId!==rid).concat(a.data.map(mapAnn));
+  if(currentViewer)currentViewer.markAll();if(!isTyping()&&!$('.ann-pop'))renderNotes();
+}
+
+// ---------- start
+sb.auth.onAuthStateChange(ev=>{if(ev==='PASSWORD_RECOVERY'){recoveryMode=true;setTimeout(render,0);}});
+(async function init(){
+  app().innerHTML='<div class="loading" style="grid-row:span 2">Loading portal...</div>';
+  if(SUPABASE_URL.indexOf('__')===0){app().innerHTML='<div class="loading" style="grid-row:span 2">Portal is not configured yet.</div>';return;}
+  try{await loadAll();}catch(e){S=freshState();fail(e);}
+  if(/type=recovery/.test(location.hash))recoveryMode=true;
+  render();
+})();
+</script>
+</body>
+</html>
